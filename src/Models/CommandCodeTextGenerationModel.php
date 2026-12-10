@@ -47,4 +47,31 @@ class CommandCodeTextGenerationModel extends AbstractOpenAiCompatibleTextGenerat
             $options
         );
     }
+
+    /**
+     * {@inheritDoc}
+     *
+     * The parent class sends the bare schema as `json_schema`, but the Chat
+     * Completions format expects it nested under `schema` with a `name`.
+     * Without the wrapper, structured output requests fail with HTTP 400.
+     *
+     * @since 0.1.2
+     *
+     * @param array<string, mixed>|null $outputSchema The output schema, if any.
+     * @return array<string, mixed> The `response_format` parameter.
+     */
+    protected function prepareResponseFormatParam(?array $outputSchema): array
+    {
+        if (null === $outputSchema) {
+            return ['type' => 'json_object'];
+        }
+
+        return [
+            'type'        => 'json_schema',
+            'json_schema' => [
+                'name'   => 'response',
+                'schema' => $outputSchema,
+            ],
+        ];
+    }
 }
