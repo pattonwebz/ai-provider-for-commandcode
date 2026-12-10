@@ -99,37 +99,95 @@ class CommandCodeModelMetadataDirectory extends AbstractOpenAiCompatibleModelMet
     ];
 
     /**
-     * Regular expressions matching model IDs verified (2026-09-08) to accept
-     * image input on the Chat Completions wire, i.e. vision models that
-     * describe or analyze an image and return text.
+     * Model IDs verified (2026-12-10) to read an image sent on the Chat
+     * Completions wire: each was asked for a random number shown only in the
+     * image. These advertise the `[text, image]` input modality combination.
      *
-     * These models advertise the `[text, image]` input modality combination;
-     * all other models advertise text-only input. New Command Code models are
-     * treated as text-only until verified — under-advertising is safe, while
-     * over-advertising vision causes API errors.
+     * Exact IDs, not patterns, because support differs between variants of a
+     * family. Anything not listed is treated as text-only, since
+     * under-advertising is safe and over-advertising causes API errors.
+     * Models that could not be tested (not in the testing plan, or unavailable)
+     * are left out.
      *
      * @since 0.1.0
      *
      * @var list<string>
      */
-    private const VISION_MODEL_ID_PATTERNS = [
-        // Verified: described a 1x1 image (200).
-        '/^deepseek\/deepseek-v4-flash-vision-exp$/',
-        // Verified (3.8 flash); remaining Gemini flash lines are multimodal per Command Code docs.
-        '/^google\/gemini-3\./',
-        // Verified: described a 1x1 image (200). Qwen3.8-Max rejected image input.
-        '/^Qwen\/Qwen3\.8-27B$/',
-        // Verified (gpt-5.4). GPT-5.x chat models are vision-capable upstream;
-        // 5.3-codex and the 5.6 line are intentionally not matched.
-        '/^gpt-5(?:\.\d+)?(?:-mini)?$/',
-        // Verified (K2.6, K3); K2.5/K2.7-Code(-Highspeed) advertise vision in docs.
-        '/^moonshotai\/Kimi-K2\.[567]|^moonshotai\/Kimi-K3$/',
-        // Verified: described a 1x1 image (200). MiniMax M2.5/M2.7 are text-only.
-        '/^MiniMaxAI\/MiniMax-M3$/',
-        // Verified: described a 1x1 image (200).
-        '/^thinkingmachines\/inkling(?:-small)?$/',
-        // Verified: described a 1x1 image (200).
-        '/^z-ai\/glm-5\.3-flash$/',
+    private const VISION_MODEL_IDS = [
+        'gpt-6.2-sol',
+        'gpt-6.1-terra',
+        'gpt-6-sol',
+        'gpt-6-luna',
+        'gpt-5.6-sol',
+        'gpt-5.6-terra',
+        'gpt-5.6-luna',
+        'gpt-5.5',
+        'gpt-5.4',
+        'gpt-5.4-mini',
+        'gpt-5.3-codex',
+        'deepseek/deepseek-v4-flash',
+        'deepseek/deepseek-v4-flash-vision-exp',
+        'deepseek/deepseek-v4.1-flash',
+        'deepseek/deepseek-v4.1-flash-fast',
+        'deepseek/deepseek-v4.1-flash-ultrafast',
+        'moonshotai/Kimi-K3.1-Pro',
+        'moonshotai/Kimi-K3',
+        'moonshotai/Kimi-K2.7-Code',
+        'moonshotai/Kimi-K2.7-Code-Highspeed',
+        'moonshotai/Kimi-K2.6',
+        'moonshotai/Kimi-K2.5',
+        'z-ai/glm-5.3-flash',
+        'z-ai/glm-5.3-flashx',
+        'zai-org/GLM-5.4',
+        'minimax/minimax-m4',
+        'minimax/minimax-m3.1-flash',
+        'MiniMaxAI/MiniMax-M3',
+        'xiaomi/mimo-v2.6-pro',
+        'xiaomi/mimo-v2.6-pro-ultraspeed',
+        'xiaomi/mimo-v2.6-flash',
+        'Qwen/Qwen4-Max',
+        'Qwen/Qwen3.8-Omni-Flash',
+        'Qwen/Qwen3.8-Max-Prime',
+        'Qwen/Qwen3.8-Max-0902',
+        'Qwen/Qwen3.8-Max',
+        'Qwen/Qwen3.8-27B',
+        'Qwen/Qwen3.8-Flash',
+        'Qwen/Qwen3.7-Plus',
+        'Qwen/Qwen3.7-Flash',
+        'Qwen/Qwen3.6-Plus',
+        'meituan/LongCat-2.0',
+        'stepfun/Step-5',
+        'stepfun/Step-3.7-Flash',
+        'tencent/hy4',
+        'tencent/hy4-flash',
+        'tencent/hy4-preview',
+        'google/gemini-4-carbon',
+        'google/gemini-4-neon',
+        'google/gemini-4-argon',
+        'google/gemini-3.8-flash',
+        'google/gemini-3.7-flash',
+        'google/gemini-3.5-flash',
+        'google/gemini-3.5-flash-lite',
+        'google/gemini-3.1-flash-lite',
+        'nvidia/nemotron-3.5-super-vl',
+        'thinkingmachines/inkling-2-mini',
+        'thinkingmachines/inkling-2-small',
+        'stealth/crux-alpha:free',
+        'meta/muse-spark-1.1',
+        'meta/muse-spark-1.2',
+        'meta/muse-spark-1.2-contributor',
+        'meta/muse-spark-1.3',
+        'meta/muse-spark-1.3-contributor',
+        'meta/muse-spark-open',
+        'meta/muse-ember',
+        'meta/muse-ember-1.1',
+        'meta/muse-ember-1.1:free',
+        'xai/grok-4.5',
+        'xai/grok-4.6',
+        'xai/grok-4.7',
+        'mistral/mistral-large-4',
+        'subquadratic/subq-savant-1.4',
+        'subquadratic/subq-savant-1.4:free',
     ];
 
     /**
@@ -338,13 +396,7 @@ class CommandCodeModelMetadataDirectory extends AbstractOpenAiCompatibleModelMet
      */
     private static function isVisionCapable(string $modelId): bool
     {
-        foreach (self::VISION_MODEL_ID_PATTERNS as $pattern) {
-            if (preg_match($pattern, $modelId)) {
-                return true;
-            }
-        }
-
-        return false;
+        return in_array($modelId, self::VISION_MODEL_IDS, true);
     }
 
     /**
@@ -371,10 +423,9 @@ class CommandCodeModelMetadataDirectory extends AbstractOpenAiCompatibleModelMet
      *
      * The ordering intentionally drives the AI Client's automatic model
      * selection defaults: `deepseek/deepseek-v4-flash` (Command Code's default
-     * model) is pinned first for text tasks, and `MiniMaxAI/MiniMax-M3` is
-     * pinned second as the default vision model — text-only models drop out of
-     * the vision candidate pool via input-modality filtering, so one global
-     * order can bias both defaults independently.
+     * model) is pinned first and reads images too, so it is the default for
+     * both text and vision requests. `MiniMaxAI/MiniMax-M3` is pinned second
+     * and becomes the vision default if the first model is filtered out.
      *
      * @since 0.1.0
      *

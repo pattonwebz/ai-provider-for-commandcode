@@ -24,7 +24,7 @@ Add your API key (from Command Code Studio) there, or define the
 **Features:**
 
 * Text generation with Command Code models (DeepSeek, GPT, Gemini, Qwen, Kimi, MiniMax, and more)
-* Vision support: image-in / text-out description and analysis with verified vision models (e.g. MiniMax-M3)
+* Vision support: image-in / text-out description and analysis with verified vision models (e.g. DeepSeek V4 Flash, MiniMax-M3)
 * Live model discovery from the Command Code models endpoint
 * Automatic connector registration with the WordPress 7.0 Connectors API
 * Works with any plugin that uses `wp_ai_client_prompt()`
@@ -57,7 +57,7 @@ Use `using_model_preference()` on the AI Client prompt builder, e.g.
 = How do I describe an image? =
 
 Add the image to the prompt with `with_file()`. Vision requests automatically
-resolve to the default vision model (MiniMaxAI/MiniMax-M3) or to whichever
+resolve to the default vision model (deepseek/deepseek-v4-flash) or to whichever
 verified vision model you prefer via `using_model_preference()`.
 
 == Changelog ==

@@ -127,11 +127,9 @@ add_filter(
 );
 ```
 
-The vision model stays available for image-description requests because
-`isVisionCapable()` still marks `MiniMaxAI/MiniMax-M3` as vision-capable — the
-allowlist only removes entries, it doesn't change their metadata. Text-only
-requests will never select it since input-modality matching still applies;
-it's simply the only vision-capable model left in the catalog.
+Both listed models read images, so image requests go to
+`deepseek/deepseek-v4-flash` too. To send them to `MiniMaxAI/MiniMax-M3`, ask
+for it on the request with `using_model_preference()`.
 
 > **Cache gotcha:** the model list is cached for 24 hours in the `wp_ai_client`
 > object cache group (`WP_AI_Client_Cache`, backed by whatever persistent
@@ -162,8 +160,8 @@ $text = wp_ai_client_prompt( 'Refactor this PHP snippet.' )
 description or analysis** (e.g. alt text). Command Code's API has no
 image-generation models, and this provider never advertises image generation.
 
-The default vision model is `MiniMaxAI/MiniMax-M3` (verified vision-capable on
-the Command Code chat wire). Image-description requests resolve to it
+The default vision model is `deepseek/deepseek-v4-flash`, the same as for text
+(verified vision-capable on the Command Code chat wire). Image-description requests resolve to it
 automatically, since text-only models are filtered out of vision requests:
 
 ```php
@@ -202,10 +200,9 @@ Every classification rule was verified against the live API on 2026-09-08:
   Gemini, Kimi, GLM, MiniMax, Grok, GPT-5.x, and more).
 - **`presence_penalty` / `frequency_penalty`**: advertised everywhere except the
   Google Gemini family (the only tested family that rejects them).
-- **Vision (image input)** is whitelisted per model — currently:
-  `deepseek/deepseek-v4-flash-vision-exp`, Google Gemini 3.x, `Qwen/Qwen3.8-27B`,
-  GPT-5.x chat models, Moonshot Kimi K2.5–K3, `MiniMaxAI/MiniMax-M3`,
-  Thinking Machines Inkling, `z-ai/glm-5.3-flash`.
+- **Vision (image input)** is whitelisted per model ID, verified 2026-12-10 —
+  see `VISION_MODEL_IDS`. Variants differ: `deepseek-v4-flash` reads images,
+  `deepseek-v4-pro` and `deepseek-v4-flash-fast` do not.
 - New or unknown models default to conservative text-only metadata until
   verified, so the connector keeps working as Command Code's catalog churns.
 
