@@ -3,7 +3,7 @@ Contributors:      pattonwebz
 Tags:              ai, command-code, commandcode, connector, artificial-intelligence
 Requires at least: 7.0
 Tested up to:      7.0
-Stable tag:        0.1.1
+Stable tag:        0.1.2
 Requires PHP:      7.4
 License:           GPL-2.0-or-later
 License URI:       https://www.gnu.org/licenses/gpl-2.0.html
@@ -61,6 +61,13 @@ resolve to the default vision model (deepseek/deepseek-v4-flash) or to whichever
 verified vision model you prefer via `using_model_preference()`.
 
 == Changelog ==
+
+= 0.1.2 =
+
+* Fix HTTP 400 errors on requests that ask for JSON matching a schema.
+* Updated the list of models that accept images, verified on 2026-12-10.
+* `deepseek/deepseek-v4-flash` is now the default model for image requests as well as text. Use `using_model_preference()` to ask for `MiniMaxAI/MiniMax-M3`.
+* `thinkingmachines/inkling` and `inkling-small` no longer accept images.
 
 = 0.1.1 =
 
