@@ -4,6 +4,8 @@
 /.gitignore
 /.distignore
 /.wordpress-org
+/bin
+/build
 /composer.json
 /composer.lock
 /phpcs.xml.dist
