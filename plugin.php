@@ -6,7 +6,7 @@
  * Description:       AI Provider for Command Code for the WordPress AI Client.
  * Requires at least: 7.0
  * Requires PHP:      7.4
- * Version:           0.1.2
+ * Version:           0.1.3
  * Author:            William Patton
  * Author URI:        https://github.com/pattonwebz
  * License:           GPL-2.0-or-later
