@@ -113,6 +113,37 @@ $text = wp_ai_client_prompt( 'Refactor this PHP snippet.' )
     ->generate_text();
 ```
 
+### Session ID header
+
+Command Code requires every Chat Completions request to carry a
+`CommandCode-Session-Id` header: one stable value for the whole conversation,
+and a new value for the next conversation. The plugin sends it automatically on
+every request.
+
+The WordPress AI Client is stateless, so the plugin derives the value from the
+conversation messages in the request: the first non-system message is the
+conversation anchor, hashed into a stable UUID-shaped value. That means all
+turns of a conversation share one ID (the opening message does not change as
+the conversation grows), and a conversation with a different opening message
+gets a different ID. Two separate conversations that open with the same message
+will share an ID.
+
+If your code already tracks conversations (e.g. a chat plugin storing a
+conversation UUID), use the `ai_provider_for_commandcode_session_id` filter to
+supply it instead. The returned value must be printable ASCII, up to 256
+characters:
+
+```php
+add_filter(
+    'ai_provider_for_commandcode_session_id',
+    static function ( string $session_id, array $messages ): string {
+        return my_chat_plugin_current_conversation_id() ?: $session_id;
+    },
+    10,
+    2
+);
+```
+
 ### Vision: describing images, not generating them
 
 "Vision" here means a model that **takes an image as input and returns a text

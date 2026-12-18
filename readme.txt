@@ -64,6 +64,8 @@ verified vision model you prefer via `using_model_preference()`.
 
 = 0.1.1 =
 
+* New `ai_provider_for_commandcode_session_id` filter: override the automatically derived conversation ID sent to Command Code.
+* Chat Completions requests now send the required `CommandCode-Session-Id` header (stable per conversation; derived from the conversation's first non-system message, or supplied via the filter).
 * New `ai_provider_for_commandcode_models` filter: restrict the model catalog to a preferred allowlist (or remove individual models).
 * Connector logo now uses the Command Code icon mark (192px PNG).
 * Availability check failures are logged with the underlying cause (key rejected, plan restriction, network error) for easier connector debugging.
