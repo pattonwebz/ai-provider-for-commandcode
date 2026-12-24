@@ -66,15 +66,16 @@ namespace WordPress\CommandCodeAiProvider\Tests {
          *
          * @param string $tag   Filter name.
          * @param mixed  $value Value to filter.
+         * @param mixed  ...$args Additional filter arguments passed to callbacks.
          * @return mixed Filtered value.
          */
-        public static function applyFilters(string $tag, $value)
+        public static function applyFilters(string $tag, $value, ...$args)
         {
             if (!isset(self::$filters[$tag])) {
                 return $value;
             }
             foreach (self::$filters[$tag] as $callback) {
-                $value = $callback($value);
+                $value = $callback($value, ...$args);
             }
             return $value;
         }
@@ -112,11 +113,12 @@ namespace {
          *
          * @param string $tag   Filter name.
          * @param mixed  $value Value to filter.
+         * @param mixed  ...$args Additional filter arguments passed to callbacks.
          * @return mixed Filtered value.
          */
-        function apply_filters(string $tag, $value)
+        function apply_filters(string $tag, $value, ...$args)
         {
-            return \WordPress\CommandCodeAiProvider\Tests\WpFilterTestDouble::applyFilters($tag, $value);
+            return \WordPress\CommandCodeAiProvider\Tests\WpFilterTestDouble::applyFilters($tag, $value, ...$args);
         }
     }
 }

@@ -62,6 +62,11 @@ verified vision model you prefer via `using_model_preference()`.
 
 == Changelog ==
 
+= 0.1.4 =
+
+* Chat Completions requests now send the required `CommandCode-Session-Id` header (stable per conversation; derived from the conversation's first non-system message, or supplied via the `ai_provider_for_commandcode_session_id` filter).
+* New `ai_provider_for_commandcode_session_id` filter: override the automatically derived conversation ID sent to Command Code.
+
 = 0.1.3 =
 
 * No changes to the plugin's behaviour. Releases now attach the installable zip automatically.
