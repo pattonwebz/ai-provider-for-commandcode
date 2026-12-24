@@ -1,3 +1,4 @@
 /vendor/
 /.wordpress-org/
 .DS_Store
+/build/

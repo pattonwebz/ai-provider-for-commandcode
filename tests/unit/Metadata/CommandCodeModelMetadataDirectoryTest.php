@@ -118,8 +118,7 @@ class CommandCodeModelMetadataDirectoryTest extends TestCase
 
         // Text default: Command Code's own default model comes first.
         $this->assertSame('deepseek/deepseek-v4-flash', $models[0]->getId());
-        // Vision default: first vision-capable model (MiniMax-M3), pinned
-        // second so image-description requests default to it.
+        // It reads images, so it is the vision default too. MiniMax-M3 is next.
         $this->assertSame('MiniMaxAI/MiniMax-M3', $models[1]->getId());
     }
 
@@ -171,7 +170,9 @@ class CommandCodeModelMetadataDirectoryTest extends TestCase
             'deepseek/deepseek-v4-flash-vision-exp',
             'gpt-5.4',
             'moonshotai/Kimi-K3',
-            'thinkingmachines/inkling',
+            'deepseek/deepseek-v4-flash',
+            'gpt-5.3-codex',
+            'meta/muse-spark-1.3',
             'z-ai/glm-5.3-flash',
             'Qwen/Qwen3.8-27B',
         ];
@@ -179,9 +180,9 @@ class CommandCodeModelMetadataDirectoryTest extends TestCase
             'MiniMaxAI/MiniMax-M2.7',
             'MiniMaxAI/MiniMax-M2.5',
             'xiaomi/mimo-v2.5-pro',
-            'deepseek/deepseek-v4-flash',
-            'gpt-5.3-codex',
-            'meta/muse-spark-1.3',
+            'deepseek/deepseek-v4-pro',
+            'deepseek/deepseek-v4-flash-fast',
+            'thinkingmachines/inkling',
         ];
 
         foreach ($visionCapable as $id) {

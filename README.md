@@ -1,6 +1,6 @@
 # AI Provider for Command Code
 
-AI Provider for Command Code for the [WordPress AI Client](https://make.wordpress.org/core/2026/03/24/introducing-the-ai-client-in-wordpress-7-0/) (WP 7.0+). Works as both a WordPress plugin and a Composer package.
+AI Provider for Command Code for the [WordPress AI Client](https://make.wordpress.org/core/2026/03/24/introducing-the-ai-client-in-wordpress-7-0/) (WP 7.0+).
 
 Registers **Command Code** as a first-class AI provider in the WordPress 7.0 Connectors system (Settings → Connectors). No plugin code touches API keys — WordPress derives everything from the provider ID:
 
@@ -20,15 +20,7 @@ Registers **Command Code** as a first-class AI provider in the WordPress 7.0 Con
 
 ## Installation
 
-As a WordPress plugin: drop the folder into `wp-content/plugins/` and activate. The plugin registers with the AI Client at `init`, and core auto-creates the "Command Code" connector card.
-
-As a Composer package:
-
-```bash
-composer require pattonwebz/ai-provider-for-commandcode
-```
-
-(The SDK classes are loaded by WordPress core on 7.0+; nothing else to install.)
+Drop the folder into `wp-content/plugins/` and activate. The plugin registers with the AI Client at `init`, and core auto-creates the "Command Code" connector card.
 
 ## Configuration
 
@@ -103,6 +95,55 @@ The filter must return a list of the same model objects (`$model->getId()`
 gives the model ID). No core or SDK filter exists for this — it is provided by
 this plugin (see `CommandCodeModelMetadataDirectory::applyModelFilters()`).
 
+#### Recipe: one text model + one vision model
+
+To run a single site on exactly one text model and one vision model — e.g.
+`deepseek/deepseek-v4-flash` for text and `MiniMaxAI/MiniMax-M3` for vision —
+drop a file like this into `wp-content/mu-plugins/`:
+
+```php
+<?php
+/**
+ * Plugin Name: Command Code Model Allowlist
+ * Description: Restricts the Command Code connector to deepseek/deepseek-v4-flash (text) and MiniMaxAI/MiniMax-M3 (vision).
+ */
+
+use WordPress\AiClient\Providers\Models\DTO\ModelMetadata;
+
+add_filter(
+    'ai_provider_for_commandcode_models',
+    static function ( array $models ): array {
+        $allowed = array(
+            'deepseek/deepseek-v4-flash',
+            'MiniMaxAI/MiniMax-M3',
+        );
+        return array_values( array_filter(
+            $models,
+            static function ( ModelMetadata $model ) use ( $allowed ): bool {
+                return in_array( $model->getId(), $allowed, true );
+            }
+        ) );
+    }
+);
+```
+
+Both listed models read images, so image requests go to
+`deepseek/deepseek-v4-flash` too. To send them to `MiniMaxAI/MiniMax-M3`, ask
+for it on the request with `using_model_preference()`.
+
+> **Cache gotcha:** the model list is cached for 24 hours in the `wp_ai_client`
+> object cache group (`WP_AI_Client_Cache`, backed by whatever persistent
+> object cache the site uses — e.g. Redis). Adding, removing, or editing this
+> filter has no visible effect until that cache entry expires or is cleared.
+> Flush it immediately after deploying a filter change:
+>
+> ```php
+> wp_cache_flush_group( 'wp_ai_client' );
+> ```
+>
+> (or `wp cache flush` if the site's object cache backend doesn't support
+> group-only flushing).
+
 ### Picking a model per request
 
 ```php
@@ -150,8 +191,8 @@ add_filter(
 description or analysis** (e.g. alt text). Command Code's API has no
 image-generation models, and this provider never advertises image generation.
 
-The default vision model is `MiniMaxAI/MiniMax-M3` (verified vision-capable on
-the Command Code chat wire). Image-description requests resolve to it
+The default vision model is `deepseek/deepseek-v4-flash`, the same as for text
+(verified vision-capable on the Command Code chat wire). Image-description requests resolve to it
 automatically, since text-only models are filtered out of vision requests:
 
 ```php
@@ -190,10 +231,9 @@ Every classification rule was verified against the live API on 2026-09-08:
   Gemini, Kimi, GLM, MiniMax, Grok, GPT-5.x, and more).
 - **`presence_penalty` / `frequency_penalty`**: advertised everywhere except the
   Google Gemini family (the only tested family that rejects them).
-- **Vision (image input)** is whitelisted per model — currently:
-  `deepseek/deepseek-v4-flash-vision-exp`, Google Gemini 3.x, `Qwen/Qwen3.8-27B`,
-  GPT-5.x chat models, Moonshot Kimi K2.5–K3, `MiniMaxAI/MiniMax-M3`,
-  Thinking Machines Inkling, `z-ai/glm-5.3-flash`.
+- **Vision (image input)** is whitelisted per model ID, verified 2026-12-10 —
+  see `VISION_MODEL_IDS`. Variants differ: `deepseek-v4-flash` reads images,
+  `deepseek-v4-pro` and `deepseek-v4-flash-fast` do not.
 - New or unknown models default to conservative text-only metadata until
   verified, so the connector keeps working as Command Code's catalog churns.
 

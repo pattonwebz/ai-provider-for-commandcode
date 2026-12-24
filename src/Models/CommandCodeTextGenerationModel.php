@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace WordPress\CommandCodeAiProvider\Models;
 
 use WordPress\AiClient\Providers\Http\DTO\Request;
+use WordPress\AiClient\Providers\Http\DTO\RequestOptions;
 use WordPress\AiClient\Providers\Http\Enums\HttpMethodEnum;
 use WordPress\AiClient\Providers\OpenAiCompatibleImplementation\AbstractOpenAiCompatibleTextGenerationModel;
 use WordPress\CommandCodeAiProvider\Provider\CommandCodeProvider;
@@ -17,7 +18,8 @@ use WordPress\CommandCodeAiProvider\Provider\CommandCodeProvider;
  * {@see AbstractOpenAiCompatibleTextGenerationModel}.
  *
  * Provider-specific behaviour added here:
- * - request URLs point at Command Code's provider base URL;
+ * - request URLs point at Command Code's provider base URL, with a longer
+ *   HTTP timeout than WordPress's 5-second default;
  * - every Chat Completions request carries a `CommandCode-Session-Id` header,
  *   which is required by the Command Code API (HTTP 400 `session_id_required`
  *   without it). The value must stay the same for all requests in a
@@ -30,21 +32,21 @@ class CommandCodeTextGenerationModel extends AbstractOpenAiCompatibleTextGenerat
     /**
      * Request header carrying the conversation session identifier.
      *
-     * @since 0.1.2
+     * @since 0.1.4
      */
     public const SESSION_ID_HEADER = 'CommandCode-Session-Id';
 
     /**
      * Filter hook for overriding the automatically derived session ID.
      *
-     * @since 0.1.2
+     * @since 0.1.4
      */
     public const SESSION_ID_FILTER = 'ai_provider_for_commandcode_session_id';
 
     /**
      * Maximum accepted length of a session ID (per Command Code API docs).
      *
-     * @since 0.1.2
+     * @since 0.1.4
      */
     private const SESSION_ID_MAX_LENGTH = 256;
 
@@ -64,12 +66,46 @@ class CommandCodeTextGenerationModel extends AbstractOpenAiCompatibleTextGenerat
             $headers[self::SESSION_ID_HEADER] = $sessionId;
         }
 
+        // Chat completions can easily exceed WordPress's default 5-second
+        // HTTP timeout, especially for vision requests. Without this, a
+        // valid, working request routinely fails as a NetworkException.
+        $options = new RequestOptions();
+        $options->setTimeout(30.0);
+
         return new Request(
             $method,
             CommandCodeProvider::url($path),
             $headers,
-            $data
+            $data,
+            $options
         );
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * The parent class sends the bare schema as `json_schema`, but the Chat
+     * Completions format expects it nested under `schema` with a `name`.
+     * Without the wrapper, structured output requests fail with HTTP 400.
+     *
+     * @since 0.1.2
+     *
+     * @param array<string, mixed>|null $outputSchema The output schema, if any.
+     * @return array<string, mixed> The `response_format` parameter.
+     */
+    protected function prepareResponseFormatParam(?array $outputSchema): array
+    {
+        if (null === $outputSchema) {
+            return ['type' => 'json_object'];
+        }
+
+        return [
+            'type'        => 'json_schema',
+            'json_schema' => [
+                'name'   => 'response',
+                'schema' => $outputSchema,
+            ],
+        ];
     }
 
     /**
@@ -87,7 +123,7 @@ class CommandCodeTextGenerationModel extends AbstractOpenAiCompatibleTextGenerat
      * {@see self::SESSION_ID_FILTER} filter. The filtered value must be a
      * printable ASCII string of at most 256 characters, otherwise it is ignored.
      *
-     * @since 0.1.2
+     * @since 0.1.4
      *
      * @param mixed $data Request payload data (expected to be an array with a `messages` key).
      * @return string|null Session ID, or null when no valid value can be produced.
@@ -121,7 +157,7 @@ class CommandCodeTextGenerationModel extends AbstractOpenAiCompatibleTextGenerat
      * {@see self::SESSION_ID_FILTER} to supply a stronger identifier when that
      * matters.
      *
-     * @since 0.1.2
+     * @since 0.1.4
      *
      * @param array<mixed> $messages Prepared message list for the API request.
      * @return string UUID-shaped deterministic session ID.
@@ -167,7 +203,7 @@ class CommandCodeTextGenerationModel extends AbstractOpenAiCompatibleTextGenerat
     /**
      * Checks whether a value is acceptable as a Command Code session ID.
      *
-     * @since 0.1.2
+     * @since 0.1.4
      *
      * @param mixed $value Candidate session ID.
      * @return bool True when the value is a non-empty printable ASCII string of at most 256 characters.
@@ -183,7 +219,7 @@ class CommandCodeTextGenerationModel extends AbstractOpenAiCompatibleTextGenerat
     /**
      * Checks whether the headers array already contains a header (case-insensitive).
      *
-     * @since 0.1.2
+     * @since 0.1.4
      *
      * @param array<string, mixed> $headers Header map.
      * @param string               $name    Header name to look for.

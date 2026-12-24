@@ -12,5 +12,6 @@ plugin.php export-ignore
 /phpunit.xml.dist export-ignore
 /phpstan.neon.dist export-ignore
 /tests export-ignore
+/bin export-ignore
 
 /README.md export-ignore
